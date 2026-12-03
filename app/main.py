@@ -94,3 +94,15 @@ def row_to_dict(row: sqlite3.Row) -> dict:
     }
 
 
+# ---------------------------------------------------------------------------
+# App
+# ---------------------------------------------------------------------------
+
+app = FastAPI(title="Expense Tracker API")
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    init_db()
+
+
