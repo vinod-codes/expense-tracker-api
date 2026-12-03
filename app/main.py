@@ -156,3 +156,35 @@ def list_expenses(
     return [row_to_dict(r) for r in rows]
 
 
+@app.get("/expenses/summary")
+def monthly_summary(month: str = Query(..., pattern=r"^\d{4}-\d{2}$",
+                                        description="Month as YYYY-MM")):
+    """Monthly report: total spent, spend by category, transaction count,
+    and average spend per day (days in the month, not just days with spend)."""
+    year, mon = int(month[:4]), int(month[5:7])
+    if not 1 <= mon <= 12:
+        raise HTTPException(status_code=422, detail="month must be a valid YYYY-MM")
+    days_in_month = calendar.monthrange(year, mon)[1]
+    start, end = f"{month}-01", f"{month}-{days_in_month:02d}"
+    with get_conn() as conn:
+        total_row = conn.execute(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total"
+            " FROM expenses WHERE date BETWEEN ? AND ?",
+            (start, end),
+        ).fetchone()
+        by_cat = conn.execute(
+            "SELECT category, SUM(amount) AS total FROM expenses"
+            " WHERE date BETWEEN ? AND ? GROUP BY category ORDER BY total DESC",
+            (start, end),
+        ).fetchall()
+    total = round(total_row["total"], 2)
+    return {
+        "month": month,
+        "total_spent": total,
+        "transaction_count": total_row["n"],
+        "average_per_day": round(total / days_in_month, 2),
+        "days_in_month": days_in_month,
+        "by_category": {r["category"]: round(r["total"], 2) for r in by_cat},
+    }
+
+
