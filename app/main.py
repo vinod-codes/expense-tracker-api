@@ -106,3 +106,23 @@ def _startup() -> None:
     init_db()
 
 
+# ---------------------------------------------------------------------------
+# CRUD
+# ---------------------------------------------------------------------------
+
+
+@app.post("/expenses", response_model=ExpenseOut, status_code=201)
+def create_expense(payload: ExpenseIn):
+    """Add one expense. amount must be > 0, date must be YYYY-MM-DD."""
+    with get_conn() as conn:
+        cur = conn.execute(
+            "INSERT INTO expenses (amount, category, date, note) VALUES (?, ?, ?, ?)",
+            (payload.amount, payload.category, payload.date.isoformat(), payload.note),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT * FROM expenses WHERE id = ?", (cur.lastrowid,)
+        ).fetchone()
+    return row_to_dict(row)
+
+
