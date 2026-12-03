@@ -224,3 +224,14 @@ def export_csv(
     )
 
 
+@app.get("/expenses/{expense_id}", response_model=ExpenseOut)
+def get_expense(expense_id: int):
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM expenses WHERE id = ?", (expense_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="expense not found")
+    return row_to_dict(row)
+
+
