@@ -78,3 +78,19 @@ class ExpenseIn(BaseModel):
         return v
 
 
+class ExpenseOut(ExpenseIn):
+    """An expense as stored, plus its id."""
+
+    id: int
+
+
+def row_to_dict(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["id"],
+        "amount": row["amount"],
+        "category": row["category"],
+        "date": row["date"],
+        "note": row["note"] or "",
+    }
+
+
