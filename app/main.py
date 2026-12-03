@@ -188,3 +188,39 @@ def monthly_summary(month: str = Query(..., pattern=r"^\d{4}-\d{2}$",
     }
 
 
+@app.get("/expenses/export")
+def export_csv(
+    category: str | None = None,
+    from_date: date | None = Query(default=None, alias="from"),
+    to_date: date | None = Query(default=None, alias="to"),
+):
+    """Download the (optionally filtered) expenses as a CSV file."""
+    where, params = [], []
+    if category:
+        where.append("category = ?")
+        params.append(category)
+    if from_date:
+        where.append("date >= ?")
+        params.append(from_date.isoformat())
+    if to_date:
+        where.append("date <= ?")
+        params.append(to_date.isoformat())
+    sql = "SELECT * FROM expenses"
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY date ASC, id ASC"
+    with get_conn() as conn:
+        rows = conn.execute(sql, params).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "amount", "category", "date", "note"])
+    for r in rows:
+        writer.writerow([r["id"], r["amount"], r["category"], r["date"], r["note"]])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=expenses.csv"},
+    )
+
+
