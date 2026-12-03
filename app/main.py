@@ -126,3 +126,33 @@ def create_expense(payload: ExpenseIn):
     return row_to_dict(row)
 
 
+@app.get("/expenses", response_model=list[ExpenseOut])
+def list_expenses(
+    category: str | None = Query(default=None, description="Exact category match"),
+    from_date: date | None = Query(default=None, alias="from"),
+    to_date: date | None = Query(default=None, alias="to"),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    """List expenses, newest first. Filters: category, from/to dates.
+    Pagination: page (1-based) and limit (max 100 per page)."""
+    where, params = [], []
+    if category:
+        where.append("category = ?")
+        params.append(category)
+    if from_date:
+        where.append("date >= ?")
+        params.append(from_date.isoformat())
+    if to_date:
+        where.append("date <= ?")
+        params.append(to_date.isoformat())
+    sql = "SELECT * FROM expenses"
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY date DESC, id DESC LIMIT ? OFFSET ?"
+    params += [limit, (page - 1) * limit]
+    with get_conn() as conn:
+        rows = conn.execute(sql, params).fetchall()
+    return [row_to_dict(r) for r in rows]
+
+
