@@ -56,3 +56,16 @@ def get_conn():
         conn.close()
 
 
+# ---------------------------------------------------------------------------
+# Models (validation happens here — bad input never reaches the DB)
+# ---------------------------------------------------------------------------
+
+
+class ExpenseIn(BaseModel):
+    """Payload for creating / replacing an expense."""
+
+    amount: float = Field(..., gt=0, description="Must be greater than 0")
+    category: str = Field(..., min_length=1, max_length=50)
+    date: date  # Pydantic rejects anything that is not a real YYYY-MM-DD date
+    note: str = ""
+
