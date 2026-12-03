@@ -69,3 +69,12 @@ class ExpenseIn(BaseModel):
     date: date  # Pydantic rejects anything that is not a real YYYY-MM-DD date
     note: str = ""
 
+    @field_validator("category")
+    @classmethod
+    def strip_category(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("category must not be blank")
+        return v
+
+
