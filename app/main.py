@@ -235,3 +235,30 @@ def get_expense(expense_id: int):
     return row_to_dict(row)
 
 
+@app.put("/expenses/{expense_id}", response_model=ExpenseOut)
+def update_expense(expense_id: int, payload: ExpenseIn):
+    """Replace an expense entirely (same validation as creation)."""
+    with get_conn() as conn:
+        cur = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, note = ?"
+            " WHERE id = ?",
+            (payload.amount, payload.category, payload.date.isoformat(),
+             payload.note, expense_id),
+        )
+        conn.commit()
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="expense not found")
+        row = conn.execute(
+            "SELECT * FROM expenses WHERE id = ?", (expense_id,)
+        ).fetchone()
+    return row_to_dict(row)
+
+
+@app.delete("/expenses/{expense_id}", status_code=204)
+def delete_expense(expense_id: int):
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
+        conn.commit()
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="expense not found")
+    return Response(status_code=204)
